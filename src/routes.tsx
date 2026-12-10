@@ -1,7 +1,11 @@
 import type { RouteObject } from "react-router";
 import App from "./App";
-import Admin from "./pages/Admin";
 import Home from "./pages/Home";
+import CalendarPage from "./pages/Calendar";
+import EconomyPage from "./pages/Economy";
+import BudgetPage from "./pages/Budget";
+import HistoryPage from "./pages/History";
+import ArchivePage from "./pages/Archive";
 
 // Every page of the app is listed here, and only here. main.tsx builds the router from this
 // array and exposes it as window.__baze.routes so the BAZE preview can list the pages.
@@ -12,7 +16,12 @@ export const routes: RouteObject[] = [
   {
     element: <App />,
     children: [
-      { path: "/admin", element: <Admin />, handle: { owner: true } },
+      { index: true, element: <Home /> },
+      { path: "calendar", element: <CalendarPage /> },
+      { path: "economy", element: <EconomyPage /> },
+      { path: "budget", element: <BudgetPage /> },
+      { path: "history", element: <HistoryPage /> },
+      { path: "archive", element: <ArchivePage /> },
       { path: "*", element: <Home /> },
     ],
   },
