@@ -1,44 +1,24 @@
-// _base 첫 화면 견본: 소유자 설정(공지·영업시간)을 읽어 보여 주고, 문의를 서버에 저장한다. 새 템플릿은 통째로 바꾼다.
-import { useState, type FormEvent } from "react";
-import { content, settings } from "../content";
-import { api } from "../lib/api";
-import { usePublicSettings } from "../lib/data";
-import { describeSetting } from "../lib/settings";
+import { Link } from "react-router";
+import { ArrowRight, CalendarDays, FileText, Landmark, Search, Star, TrendingUp } from "lucide-react";
+import { koreanDate, money } from "../lib/toolkit";
+import { useWorkspace } from "../features/workspace/WorkspaceContext";
 
+const shortcuts = [{ title: "역사 사건 조사", detail: "무료 공개 자료에서 사건 찾기", to: "/history", icon: Search }, { title: "게임 날짜 조정", detail: "날짜를 수동으로 진행하고 기록", to: "/calendar", icon: CalendarDays }, { title: "경제 지표 계산", detail: "입력값과 공식으로 지표 산출", to: "/economy", icon: Landmark }, { title: "국가 예산 편성", detail: "세입·세출과 전년도 예산 비교", to: "/budget", icon: FileText }];
 export default function Home() {
-  const s = usePublicSettings(settings);
-  const [sent, setSent] = useState<{ code?: string; error?: string; busy?: boolean }>({});
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    setSent({ busy: true });
-    try {
-      const r = await api<{ code: string }>("/api/inquiries", { method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(form))) });
-      form.reset();
-      setSent({ code: r.code });
-    } catch (err) { setSent({ error: (err as Error).message }); }
-  }
-  return (
-    <main className="mx-auto grid max-w-xl gap-8 px-gutter py-12">
-      {s.notice && <p className="rounded-control bg-ground-2 px-4 py-2 text-step--1" role="note">{s.notice}</p>}
-      <header>
-        <h1 className="font-display text-step-4 font-semibold leading-heading tracking-heading">{content.title}</h1>
-        <p className="mt-2 text-ink-2">
-          {describeSetting(settings.hours, s.hours)} · {describeSetting(settings.closed, s.closed)} 휴무
-          {!s.open && " · 지금은 온라인 접수를 잠시 멈췄어요"}
-        </p>
-      </header>
-      {sent.code ? (
-        <p className="rounded-card border border-ok/30 bg-ok/10 p-5" role="status">문의를 보냈어요. 접수 번호 <b className="font-mono">{sent.code}</b></p>
-      ) : (
-        <form onSubmit={submit} className="grid gap-4">
-          <label className="grid gap-1.5"><span className="font-medium">이름</span><input name="name" required autoComplete="name" className="px-3" /></label>
-          <label className="grid gap-1.5"><span className="font-medium">연락처</span><input name="contact" required placeholder="010-0000-0000" className="px-3" /></label>
-          <label className="grid gap-1.5"><span className="font-medium">문의 내용</span><textarea name="message" required rows={4} className="px-3 py-2" /></label>
-          {sent.error && <p className="text-step--1 text-danger" role="alert">{sent.error}</p>}
-          <button disabled={sent.busy || !s.open} className="h-control rounded-control bg-accent font-medium text-on-accent hover:opacity-90 disabled:opacity-50">{sent.busy ? "보내는 중…" : "문의 보내기"}</button>
-        </form>
-      )}
-    </main>
-  );
+  const { workspace } = useWorkspace();
+  const latestBudget = [...workspace.budgets].sort((a, b) => b.year - a.year || b.savedAt.localeCompare(a.savedAt))[0];
+  const recentDates = [...workspace.dateLogs].slice(0, 3);
+  return <>
+    <div className="page-heading"><div><p className="eyebrow"><span/>러시아 제국 · 운영 기록실</p><h1>운영 현황</h1><p className="subheading">모의전 진행에 필요한 기록과 도구를 관리합니다.</p></div><span className="date-chip"><CalendarDays size={15}/>실제 시간 기준 · 수동 진행</span></div>
+    <section className="overview-grid">
+      <article className="date-feature"><div className="feature-ring"/><p className="metric-label"><CalendarDays size={15}/>현재 게임 날짜</p><div className="feature-bottom"><div><strong>{koreanDate(workspace.currentDate)}</strong><p>{new Intl.DateTimeFormat("ko-KR", { weekday: "long", timeZone: "UTC" }).format(new Date(`${workspace.currentDate}T12:00:00Z`))} · 자동 진행 없음</p></div><Link to="/calendar" className="round-link" aria-label="날짜 관리"><ArrowRight size={18}/></Link></div></article>
+      <article className="metric-card"><div className="metric-row"><span>저장한 역사 자료</span><Star size={17}/></div><strong>{workspace.bookmarks.length}<small>건</small></strong><p>출처와 함께 보관 중</p><Link to="/archive">자료 보관함 보기 <ArrowRight size={13}/></Link></article>
+      <article className="metric-card"><div className="metric-row"><span>최근 예산안</span><FileText size={17}/></div><strong>{latestBudget ? `${latestBudget.year}년` : "—"}</strong><p>{latestBudget ? `${latestBudget.name} · ${money([...latestBudget.revenue, ...latestBudget.expenses].reduce((s, line) => s + line.amount, 0))} 합산 규모` : "첫 예산안을 작성해 보세요"}</p><Link to="/budget">예산안 열기 <ArrowRight size={13}/></Link></article>
+    </section>
+    <section className="dashboard-columns"><div className="section-panel"><div className="panel-heading"><div><h2>빠른 작업</h2><p>운영 도구로 바로 이동합니다.</p></div></div><div className="shortcut-grid">{shortcuts.map(({ title, detail, to, icon: Icon }) => <Link className="shortcut" to={to} key={to}><span className="shortcut-icon"><Icon size={18}/></span><span className="shortcut-copy"><b>{title}</b><small>{detail}</small></span><ArrowRight className="shortcut-arrow" size={16}/></Link>)}</div></div>
+      <div className="section-panel"><div className="panel-heading"><div><h2>최근 날짜 변경</h2><p>변경 전후 날짜와 시각을 기록합니다.</p></div><Link className="text-link" to="/calendar">전체 보기</Link></div>{recentDates.length ? <div className="activity-list">{recentDates.map(log => <div className="activity-row" key={log.id}><span className="activity-mark"/><div><b>{log.from} <span>→</span> {log.to}</b><small>{new Date(log.changedAt).toLocaleString("ko-KR")}{log.note ? ` · ${log.note}` : ""}</small></div></div>)}</div> : <div className="empty-state compact"><CalendarDays size={20}/><b>아직 날짜 변경 기록이 없어요</b><span>날짜 관리에서 첫 변경을 진행해 보세요.</span></div>}</div>
+    </section>
+    <section className="section-panel recent-panel"><div className="panel-heading"><div><h2>최근 역사 검색</h2><p>검색 조건과 결과 건수를 기록합니다.</p></div><Link className="text-link" to="/history">역사 자료 검색</Link></div>{workspace.historySearches.length?<div className="activity-list">{workspace.historySearches.slice(0,4).map(search=><div className="activity-row" key={search.id}><span className="activity-mark"/><div><b>{search.term}</b><small>{search.resultCount}건 · {new Date(search.searchedAt).toLocaleString("ko-KR")}</small></div></div>)}</div>:<div className="empty-state compact"><Search size={20}/><b>아직 검색 기록이 없어요</b><span>역사 사건 검색을 시작하면 조건이 여기에 남습니다.</span></div>}</section>
+    <section className="section-panel recent-panel"><div className="panel-heading"><div><h2>최근 저장 자료</h2><p>경제 계산 결과와 예산안이 여기에 모입니다.</p></div><Link className="text-link" to="/archive">보관함 열기</Link></div>{workspace.calculations.length || workspace.budgets.length ? <div className="recent-records">{[...workspace.calculations.map(x => ({ id: x.id, title: x.title, detail: x.formula, date: x.createdAt, type: "경제 계산" })), ...workspace.budgets.map(x => ({ id: x.id, title: x.name, detail: `${x.year}년 예산안`, date: x.savedAt, type: "예산안" }))].sort((a,b) => b.date.localeCompare(a.date)).slice(0, 4).map(x => <div className="record-row" key={x.id}><span className="record-icon"><TrendingUp size={16}/></span><span><b>{x.title}</b><small>{x.detail}</small></span><em>{x.type}</em></div>)}</div> : <div className="empty-state compact"><Landmark size={20}/><b>저장한 계산 결과가 없어요</b><span>계산기에서 결과를 저장하면 다시 불러올 수 있어요.</span></div>}</section>
+  </>;
 }

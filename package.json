@@ -1,5 +1,5 @@
 {
-  "name": "baze-template",
+  "name": "rossiya-toolkit",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +9,7 @@
     "check": "node ../_tools/check.mjs ."
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.57.4",
     "hono": "^4.10.2",
     "lucide-react": "^0.545.0",
     "react": "^19.1.0",
